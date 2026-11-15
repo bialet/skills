@@ -4,14 +4,13 @@ description: >-
   Builds multi-page web apps with Bialet — Wren, its own HTTP server, SQLite,
   file-based routing, server-rendered HTML — advancing one approved phase at a
   time (static pages, database, server logic, polish). Use it when the user
-  mentions Bialet; asks for server-side rendering, file-based routing, classic
-  PHP style, no JavaScript frameworks, HTML + SQLite, or a zero-config web
-  framework; or describes a CRUD tool, dashboard interno, app multipágina con
-  base de datos, blog, guestbook or inventario. Don't use it when another
-  backend framework already exists (Express, Flask, Laravel, Rails, Django,
-  Next.js) without a migration request, or when the task needs a SPA, a
-  REST-first API or GraphQL, or is a generic HTML/SQL question not aimed at
-  Bialet.
+  mentions Bialet; asks for server-side rendering, file-based routing, no
+  JavaScript frameworks, HTML + SQLite, or a zero-config web framework; or
+  describes a CRUD tool, internal dashboard, database-backed multi-page app,
+  blog, guestbook or inventory. Don't use it when another backend framework
+  already exists (Express, Flask, Laravel, Rails, Django, Next.js) without a
+  migration request, or when the task needs a SPA, a REST-first API, or is a
+  generic HTML/SQL question not aimed at Bialet.
 ---
 
 # Bialet Development Skill
