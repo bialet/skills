@@ -1,9 +1,17 @@
 ---
 name: bialet-app-builder
-description: |-
-  Build web apps the old-school way with Bialet: start from static HTML, add SQLite tables, then wire up server-rendered logic. The assistant guides you step‑by‑step, never jumping ahead without confirmation — perfect for beginners, CRUD tools, and internal dashboards.
-  TRIGGER — read this skill whenever the user:  mentions “Bialet”; asks to build something with “server‑side rendering”, “file‑based routing”, “classic PHP style”, “no JavaScript frameworks”, “just HTML and SQLite”, or “zero‑config web framework”; describes a project that is clearly a multi‑page, database‑backed web app (e.g., a blog, guestbook, inventory, dashboard).
-  SKIP only when: another specific backend framework is already in use (Express, Flask, Laravel, Rails, Django, Next.js, etc.) and the user is not asking to migrate or compare; the task explicitly demands a SPA, REST‑first API (unless they ask to build it in Bialet), or a GraphQL server; the project already contains a `package.json`, `composer.json`, or `webpack.config.js` that clearly belongs to a different toolchain (check first if the user hasn’t named a framework); the user asks a generic HTML/SQL question without any indication they want to use Bialet
+description: >-
+  Builds multi-page web apps with Bialet — Wren, its own HTTP server, SQLite,
+  file-based routing, server-rendered HTML — advancing one approved phase at a
+  time (static pages, database, server logic, polish). Use it when the user
+  mentions Bialet; asks for server-side rendering, file-based routing, classic
+  PHP style, no JavaScript frameworks, HTML + SQLite, or a zero-config web
+  framework; or describes a CRUD tool, dashboard interno, app multipágina con
+  base de datos, blog, guestbook or inventario. Don't use it when another
+  backend framework already exists (Express, Flask, Laravel, Rails, Django,
+  Next.js) without a migration request, or when the task needs a SPA, a
+  REST-first API or GraphQL, or is a generic HTML/SQL question not aimed at
+  Bialet.
 ---
 
 # Bialet Development Skill
