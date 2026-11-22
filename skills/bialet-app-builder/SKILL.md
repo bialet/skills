@@ -101,22 +101,41 @@ After presenting the static version, ask:
 ### What you do
 1. Look at the static HTML and list which parts will become dynamic (e.g., blog posts, user comments, a list of products).
 2. Write a `_app/migration.wren` file that creates the tables.
-   - Use `Db.migrate("description", "SQL")` for each table.
+   - Use `Db.migrate("description", \`SQL\`)` for each table. The SQL **must**
+     be a backtick query literal, not a double-quoted string: Wren strings are
+     single-line, so a real newline inside `"..."` fails with
+     `Unterminated string.`
    - Include appropriate columns: `id INTEGER PRIMARY KEY AUTOINCREMENT`, data fields, timestamps.
    - Use foreign keys where relationships exist.
 3. Explain each table in simple terms.
 
 ### Example `_app/migration.wren`
 ```wren
-Db.migrate("Create posts table", "
+Db.migrate("Create posts table", `
   CREATE TABLE posts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
     content TEXT,
     createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
   )
-")
+`)
 ```
+
+A migration normally runs at startup **and again whenever the file is saved**.
+While drafting one, serve with `--no-watch` so a save does not apply
+half-written SQL, check it, then restart to apply it:
+
+```bash
+bialet --no-watch          # no live reload, no migration-on-save
+# edit _app/migration.wren
+bialet -t _app/migration.wren
+# restart bialet to apply it
+```
+
+`bialet -t` compiles the file and its local imports, and also parses every
+backtick query with SQLite. It does not execute anything and does not record a
+migration; missing tables and columns are ignored, so a fresh database still
+passes. Use it as the check before restarting.
 
 Ask: **“Do these tables cover everything we need? Any missing fields or relationships?”**
 
@@ -229,27 +248,55 @@ Ask: **“Everything is polished. Would you like to add any other features, or a
 - **Direct SQL**: Always use parameterised queries (`?` placeholders), never string concatenation.
 - **Full page reloads by default**: Only use HTMX when it significantly improves UX.
 - **Keep it simple**: This framework is built for learning and prototyping – avoid over‑engineering.
+- **Quick checks**: use `bialet -t file.wren` for syntax plus SQL syntax, and `bialet -r 'code'` for a one-off expression. `-r` resolves relative imports from the app root; Wren has no semicolons.
 
 ## Inline HTML pitfalls (read before writing templates!)
 
 Validate a template file with `bialet -t index.wren` before loading it (pass
-the app root as a second argument when the file imports app modules). The
-complete list lives at <https://bialet.dev/pitfalls.html>.
+the app root as a second argument when the file imports app modules). On
+1.2.25 and later, `-t` also parses every backtick SQL literal with SQLite, so it
+catches a typo or a duplicated `LIMIT` without executing anything. It compiles
+local imports but does not run migrations, imports or top-level code. The
+complete pitfall list lives at <https://bialet.dev/pitfalls.html>.
 
-### 1. Never nest the same tag name inside itself
+### 1. Any tag may nest any other tag, including its own name
 
-The parser refuses an inner tag with the same name as the outer one:
+On Bialet 1.2.17 and later, this is valid as long as every level is balanced:
 
 ```wren
-// BROKEN
-var block = <div class="outer"><div class="inner">boom</div></div>
-// Cannot nest <div> inside <div>: use a different tag for the inner element.
-
-// FIXED — use <section>, <article>, <aside>, <span>, ...
-var block = <section class="outer"><span class="inner">works</span></section>
+var block = <div class="outer"><div class="inner">works</div></div>
 ```
 
-The error names both tags, so it is easy to fix once you know the rule.
+A missing close tag, or one close tag too many, is a compile error. A close
+tag whose name does not match is not validated; it only fails when it leaves
+the outermost tag short. On 1.2.16 and earlier an inner copy of the same tag
+was rejected, so older projects use a different element for the child.
+
+### `return` and newlines
+
+Wren ends a statement at a newline, Python-style. Keep `return` and its value
+on the same line:
+
+```wren
+// CORRECT — same line
+return <p>Hola</p>
+
+// WRONG — the newline returns immediately; the tag is a separate expression
+return
+  <p>Hola</p>
+```
+
+A method body written entirely on one line (`{ return "Hola" }`) is a
+single-expression body, so `return` is not allowed there either; use a
+multi-line body. `return` is also not allowed inside a block callback
+(`xs.map { |x| return ... }`): a block body is one expression, so write just
+the expression (`xs.map { |x| <li>{{ x }}</li> }`).
+
+### `{{ }}` only works inside an HTML literal
+
+`{{ }}` is interpolation inside an HTML tag, not a general template delimiter.
+A standalone `{{ aviso }}` is Wren map/block syntax and does not render output.
+Wrap it in an element: `<p>{{ aviso }}</p>`.
 
 ### 2. A `map` callback must start on the same line as `|item|`
 
@@ -302,12 +349,14 @@ var tabClass = active ? "tab active" : "tab"
 
 ### 5. Dates: `.format()`, `.hh`/`.mi`, or `.hours`/`.minutes`
 
-`Date` has no `.hour`/`.minute` (singular). Use one of:
+`Date` has plural getters and, on 1.2.25 and later, singular aliases that
+return the same values. Use one of:
 
 ```wren
 {{ task.createdAt.format("#H:#M") }}              // 15:04
 {{ task.createdAt.hh }}:{{ task.createdAt.mi }}   // 15:04, zero-padded strings
 {{ task.createdAt.hours }}                        // 15, as a Num
+{{ task.createdAt.hour }}                         // 15; .minute/.second also work
 ```
 
 Format tokens use `#` instead of `%`: `#Y #m #d #H #M #S`, `#w` (0 = Sunday),
@@ -326,17 +375,76 @@ post.title = Request.post("title") || ""
 `{{ }}` renders numbers and strings directly: `<p>{{ count }}</p>` needs no
 `.toString`.
 
-### 7. Query methods take at most three positional arguments
+### 7. Query methods take at most seven positional arguments
 
-`.toNum(one)`, `.val(a, b)` and friends bind their arguments; with four or more
-values pass one List, or the call fails with
-`Query does not implement 'fetch(_,_,_,_)'`:
+`.toNum(one)`, `.val(a, b)` and friends bind their arguments; with eight or
+more values pass one List, or the call fails with
+`Query does not implement 'fetch(_,_,_,_,_,_,_,_)'`:
 
 ```wren
 var n = `SELECT COUNT(*) FROM t WHERE s = ?`.toNum(session)   // ok
 var rows = `SELECT * FROM t WHERE a = ? AND b = ? AND c = ? AND d = ?`
-  .fetch([a, b, c, d])
+  .fetch(a, b, c, d)                                          // up to seven
+var many = `SELECT * FROM t WHERE a = ? AND b = ? AND c = ? AND d = ? AND e = ? AND f = ? AND g = ? AND h = ?`
+  .fetch([a, b, c, d, e, f, g, h])                            // eight: a List
 ```
+
+`.first()`, `.val()`, `.toNum()` and `.toBool()` add their own `LIMIT 1`.
+Never write `LIMIT 1` yourself for them; `.first()` now leaves an existing
+top-level `LIMIT` untouched, but a duplicated clause is still a syntax error in
+older releases. The `-t` SQL check catches `LIMIT 1 LIMIT 1` before it runs.
+
+### Missing values: `|| default`, `Map.get`, and null conversions
+
+`null` is forgiving in templates: `null["key"]` is `null`, `null.count` is `0`,
+and `null.map { ... }` is an empty list. Many other methods still throw. For a
+missing number or map key, be explicit:
+
+```wren
+var effects = {"energia": -2}
+var turno = effects.get("turno", 0)   // missing key -> 0
+var amount = effects.get("energia", 0) + turno
+
+var missing = null
+missing.toNum    // 0
+missing.toBool   // false
+missing["x"]     // null
+```
+
+`map.get(key)` returns `null` for a missing key; `map.get(key, default)` returns
+the default. A key stored as `null` still returns `null`, not the default.
+
+### `String.count` is code points; indexing is bytes
+
+`"Arpón".count` is `5` (code points), while indexing, `indexOf` and ranges use
+byte offsets, and `.bytes.count` is `6`. Do not slice accented text with
+`line[0..line.count - 1]`; it drops the last byte of a multibyte character.
+Split on a delimiter instead:
+
+```wren
+var kv = line.split(":")
+var key = kv[0].trim
+var value = kv[1..kv.count - 1].join(":").trim
+```
+
+### Markdown content files
+
+For content apps (cards, posts, docs), `Markdown.list(dir)` returns the sorted
+bare names of the public `.md`/`.markdown` files in a directory, and
+`Markdown.meta(file)` reads leading flat front matter as a `String` map:
+
+```wren
+for (name in Markdown.list("cards")) {
+  var meta = Markdown.meta("cards/%(name)")
+  var body = Markdown.file("cards/%(name)")
+}
+```
+
+`Markdown.file()` returns an `HtmlNode`, so `{{ Markdown.file(...) }}` is raw.
+If you convert it to a String (`.toString`, interpolation, `.split`), the safe
+marker is lost; mark the piece again with `.raw` before interpolating it.
+Private names (`_`/`.`), symlinks and paths outside the app root are refused;
+`Markdown.list` is not recursive.
 
 ## When the user asks for an API
 If they need JSON endpoints, create a separate file (e.g., `api/_route.wren`) and return `Response.json(...)`. Follow the same step‑by‑step approach.
