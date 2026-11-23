@@ -288,9 +288,11 @@ return
 
 A method body written entirely on one line (`{ return "Hola" }`) is a
 single-expression body, so `return` is not allowed there either; use a
-multi-line body. `return` is also not allowed inside a block callback
-(`xs.map { |x| return ... }`): a block body is one expression, so write just
-the expression (`xs.map { |x| <li>{{ x }}</li> }`).
+multi-line body. A method body that starts with an HTML literal may begin on
+the line after `{` and returns that HTML implicitly. `return` is also not
+allowed inside a block callback (`xs.map { |x| return ... }`): a block body is
+one expression, so write just the expression
+(`xs.map { |x| <li>{{ x }}</li> }`).
 
 ### `{{ }}` only works inside an HTML literal
 
@@ -298,28 +300,38 @@ the expression (`xs.map { |x| <li>{{ x }}</li> }`).
 A standalone `{{ aviso }}` is Wren map/block syntax and does not render output.
 Wrap it in an element: `<p>{{ aviso }}</p>`.
 
-### 2. A `map` callback must start on the same line as `|item|`
+### 2. HTML may start on the line after `|item|`; code may not
 
-The callback body is a single expression, and the inline HTML has to begin on
-the line of the parameter list. A newline right after `|item|` makes the
-callback yield nothing — the page renders an empty list, with no error:
+A block body that starts with an HTML literal is a single expression, so it may
+begin on the line after the parameter list:
 
 ```wren
-// BROKEN — <li> starts on the next line: renders <ul></ul>
+// WORKS — <li> starts on the next line, and the literal spans lines
 {{ xs.map{|item|
   <li>{{ item }}</li>
 } }}
+```
 
-// FIXED — <li> starts on the callback's line; the HTML may span lines
-{{ xs.map{|item| <li>
-  {{ item }}
-</li>} }}
+A body that starts with **code** on the next line is a statement list: it runs,
+its value is discarded, and the callback returns `null`. Inside `{{ }}` the
+compiler warns once per file; outside a template it stays silent (Cron jobs and
+migrations return `null` by design).
+
+```wren
+// WRONG — code on the next line, so its value is discarded
+{{ xs.map{|item|
+  item.name
+} }}
+
+// RIGHT — the expression starts on the parameter line
+{{ xs.map{|item| item.name} }}
 ```
 
 ### 3. No `var` inside a `map` callback
 
-Callback bodies are expressions, not blocks, so `var` is not available. It does
-not always raise; the usual symptom is the same empty list:
+A `var` turns the body into a statement list, and a statement ending in HTML
+cannot close the callback, so this does not compile. Compute the value inline,
+or move it to a computed property on the model:
 
 ```wren
 // BROKEN — var inside the callback
