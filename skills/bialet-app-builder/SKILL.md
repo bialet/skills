@@ -215,6 +215,10 @@ Ask: **“The data is now real. Does this work as you expected? Any other dynami
 ### What you do
 1. Add **validation** (e.g., check required fields, show error messages).
 2. Handle **empty states** (e.g., “No posts yet”, “User not found” → 404 page).
+   - Show every field you save (a reason, a lesson, an observation, a note)
+     wherever that record is read later; don’t store data the UI never displays.
+   - Distinguish “nothing yet” from “nothing in progress”: don’t say “you
+     haven’t added anything yet” beside a closed-items counter or an active filter.
 3. If the user wants the page to look finished, add a small `css/style.css` (system fonts, CSS variables, a centered `max-width` column, `prefers-color-scheme`) — modern and clean, not a framework. Classless options such as µCSS are fine when the user prefers one.
 4. For small interactive bits that feel annoying with full page reloads, add **HTMX** sparingly (e.g., delete confirmation, inline editing).
 5. Ensure all routes are consistent and no unused files exist.
