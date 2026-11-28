@@ -1,0 +1,87 @@
+/* Small starter stylesheet for a Bialet page.
+   Copy to css/style.css when the page has to look finished, then change the
+   variables to the subject: one accent, one measure, no framework.
+   No reset, no webfont, no dependency. ~50 lines. */
+
+:root {
+  color-scheme: light dark;
+  --bg: #fbfaf7;
+  --fg: #1c1b19;
+  --muted: #6b675f;
+  --line: #ddd8ce;
+  --accent: #9c4a2f; /* derive this from the product, not from a SaaS palette */
+  --measure: 68ch;
+  --pad: 1.25rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171614;
+    --fg: #eae5dc;
+    --muted: #a39c90;
+    --line: #34302a;
+    --accent: #d98a6a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+header, footer { padding-inline: var(--pad); }
+header { border-bottom: 1px solid var(--line); }
+footer { border-top: 1px solid var(--line); color: var(--muted); }
+
+header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  align-items: baseline;
+  max-width: var(--measure);
+  margin-inline: auto;
+  padding-block: 0.75rem;
+}
+
+header nav ul {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+main {
+  max-width: var(--measure);
+  margin-inline: auto;
+  padding: 2rem var(--pad) 3rem;
+}
+
+h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.2rem); }
+
+a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 0.2em; }
+a:hover { color: var(--accent); }
+
+article + article { border-top: 1px solid var(--line); }
+
+input, button, select, textarea {
+  font: inherit;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--bg);
+  color: inherit;
+}
+
+button { border-color: var(--accent); cursor: pointer; }
+button:hover { background: var(--accent); color: var(--bg); }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 0.5rem 0.4rem; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }

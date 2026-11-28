@@ -70,6 +70,15 @@ from the first file:
 - **Small, readable Wren** — single-expression methods return implicitly, and
   logic lives at the top of the file with the view at the bottom.
 
+### What ships with it
+
+| File | What it does |
+| --- | --- |
+| `scripts/init.sh <dir>` | Scaffolds the Phase 1 skeleton — `_app/template.wren`, `index.wren`, `about.wren`, `.gitignore` — and refuses to overwrite a non-empty directory. |
+| `scripts/check.sh [dir]` | Runs `bialet -t` on every `.wren` file: Wren syntax plus every backtick SQL literal, nothing executed. Exits non-zero with the failing file. |
+| `assets/style.css` | A ~60-line starter stylesheet for Phase 4: system fonts, one accent, dark mode, no framework. |
+| `references/pitfalls.md` | The long tail of template and query traps, loaded only when one bites. |
+
 ## How to use it
 
 1. Add the skill to your coding agent:
@@ -148,7 +157,7 @@ ecosystem, or a single-page app, this skill is the wrong tool.
 - [Quick start: a guestbook](https://bialet.dev/quickstart.html) — the same
   three-file app this skill builds.
 - [Common Pitfalls](https://bialet.dev/pitfalls.html) — the traps inline HTML
-  and Wren spring on you (also summarised in `SKILL.md`).
+  and Wren spring on you (bundled as `references/pitfalls.md`).
 - [Recipes](https://bialet.dev/recipes.html) — dates, money in cents, CSV
   exports, `Util`/`Config`, and test hygiene.
 - [llms.txt](https://bialet.dev/llms.txt) — a machine-readable index of every
