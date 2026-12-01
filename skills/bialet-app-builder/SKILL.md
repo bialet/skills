@@ -390,6 +390,10 @@ dashboard do not look alike. Then avoid the defaults a model reaches for:
   improves UX.
 - **Keep it simple**: This framework is built for learning and prototyping –
   avoid over‑engineering.
+- **Short cron ticks**: code in `_app/cron.wren` runs in the supervisor on the
+  lock `fork()` takes, so blocking work (an `Http` call above all) delays a
+  start or a restart by its own duration. Do one bounded unit per tick and give
+  every outbound call a small `timeout`/`connectTimeout`.
 - **Check, don’t guess**: `scripts/check.sh` after each phase,
   `bialet -t file.wren` for a single file, `bialet -r 'code'` for a one-off
   expression (relative imports resolve from the app root; Wren has no

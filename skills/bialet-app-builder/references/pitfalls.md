@@ -154,3 +154,26 @@ If you convert it to a String (`.toString`, interpolation, `.split`), the safe
 marker is lost; mark the piece again with `.raw` before interpolating it.
 Private names (`_`/`.`), symlinks and paths outside the app root are refused;
 `Markdown.list` is not recursive.
+
+## 9. A cron tick delays a start or a restart
+
+`_app/cron.wren` runs in the supervisor process, on the same lock `fork()`
+takes, and the whole file runs once on every start. A tick that blocks — an
+`Http` call to an unresponsive host, a long loop over rows — keeps the server
+from starting (and from replacing a crashed worker) for as long as it runs. The
+port listens the whole time, so it looks like a slow boot rather than a crash.
+On Bialet 1.2.30 and later a wait over 100 ms is logged as
+`fork delayed <N>ms by a background run`.
+
+Do one bounded unit of work per tick and give every outbound call a small
+timeout:
+
+```wren
+Cron.every(1) { |d|
+  for (domain in Domain.pending(5)) {
+    Http.get("https://%(domain.name)/.well-known/ai",
+             {"timeout": 3000, "connectTimeout": 1000})
+    domain.markChecked()
+  }
+}
+```
