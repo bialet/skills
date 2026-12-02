@@ -42,6 +42,11 @@ server‑rendered HTML with no stylesheet by default.
    reuse it; never hardcode an install path. `init.sh` refuses a non-empty
    target, and creates `_app/template.wren`, `index.wren`, `about.wren` and a
    `.gitignore` that keeps `_db.sqlite3*` out of git.
+
+   Since Bialet 1.3.0 the binary also ships `bialet init <dir>`, a minimal
+   scaffold (one page plus a `_tests/index.wren` that passes `bialet -T`). Use
+   it when the user wants the smallest possible start; `init.sh` is still the
+   four-page structure this skill builds on.
 3. Validate before showing anything:
 
    ```bash
