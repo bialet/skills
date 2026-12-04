@@ -399,6 +399,12 @@ dashboard do not look alike. Then avoid the defaults a model reaches for:
   lock `fork()` takes, so blocking work (an `Http` call above all) delays a
   start or a restart by its own duration. Do one bounded unit per tick and give
   every outbound call a small `timeout`/`connectTimeout`.
+- **Session values are text**: store `"1"`/`"0"` for flags, never a `Bool`
+  (`Session.set` aborts on one since 1.3.3); `null` reads back as `null`, and an
+  empty string is not a false value. See pitfalls 10.
+- **`Random` is not for secrets**: `Random.new()` is seeded from the OS CSPRNG
+  but the generator is non-cryptographic. Use `Util.randomString` for tokens,
+  OTPs, reset codes and nonces. See pitfalls 11.
 - **Check, don’t guess**: `scripts/check.sh` after each phase,
   `bialet -t file.wren` for a single file, `bialet -r 'code'` for a one-off
   expression (relative imports resolve from the app root; Wren has no

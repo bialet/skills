@@ -177,3 +177,40 @@ Cron.every(1) { |d|
   }
 }
 ```
+
+## 10. Session values are text, not typed values
+
+`Session.set` stores text. `null` becomes SQL NULL and reads back as `null`; a
+`Bool` aborts with `Session.set stores text; use "1"/"0" for a flag` (1.3.3).
+Store `"1"`/`"0"` and compare explicitly, because `""` and `"0"` are both
+truthy in Wren:
+
+```wren
+Session.set("admin", user["admin"] == 1 ? "1" : "0")
+var isAdmin = Session.get("admin") == "1"
+```
+
+## 11. `Random` is not a token source
+
+`Random.new()` takes its seed from the OS CSPRNG (1.3.3), but WELL512a is a
+non-cryptographic generator and its output is predictable from observed values.
+Use it for dice, sampling and tests only. For session ids, CSRF tokens, OTPs,
+password-reset codes or nonces use `Util.randomString(n)`, which is
+CSPRNG-backed.
+
+## 12. `Date` constructors validate their fields
+
+Since 1.3.3, `Date.new(...)` and `Date.fromString(...)` reject a non-numeric,
+NaN or infinite field, and a year outside 1–9999, month 1–12, day 1–31, hours
+0–23, minutes 0–59, seconds 0–60. Catch the abort if the value comes from a
+form and show a validation message. `weekOfYear` and `format("#V")` return `0`
+/ `"00"` for a date the platform C library cannot represent; `0` is not a real
+week, so treat it as out of range.
+
+## 13. `Http` owns the framing headers
+
+Since 1.3.3, `Http.get/post/put/...` rejects a caller header named `Host`,
+`Content-Length`, `Transfer-Encoding`, `Connection`, `Keep-Alive`, `Upgrade`,
+`TE`, `Trailer` or `Proxy-Connection`; the call returns `null` and sets
+`Http.error`/`Http.errorMessage`. Pass only application headers, and do not
+forward a whole request header map if it may contain those names.
