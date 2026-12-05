@@ -391,14 +391,20 @@ dashboard do not look alike. Then avoid the defaults a model reaches for:
   (<https://mucss.org/>) / Bulma (<https://bulma.io/>) for components.
 - **Direct SQL**: Always use parameterised queries (`?` placeholders), never
   string concatenation.
+- **Large reads**: `fetch()` builds the whole result (and a C copy) in memory.
+  Use `Query.each` for exports, backfills and reports – the block gets one
+  `Map` per row and does not hold the list: `` `SELECT ...`.each { |row| ... } ``
+  (parameters go before the block: `.each(userId) { |row| ... }`). Use
+  `first()` for a single row.
 - **Full page reloads by default**: Only use HTMX when it significantly
   improves UX.
 - **Keep it simple**: This framework is built for learning and prototyping –
   avoid over‑engineering.
-- **Short cron ticks**: code in `_app/cron.wren` runs in the supervisor on the
-  lock `fork()` takes, so blocking work (an `Http` call above all) delays a
-  start or a restart by its own duration. Do one bounded unit per tick and give
-  every outbound call a small `timeout`/`connectTimeout`.
+- **Short cron ticks**: since 1.4.0 a tick runs in its own process, so it no
+  longer delays a start or restart (and a crash or a loop only stops the
+  ticks). It is still one process per minute: keep a tick bounded and give every
+  outbound call a small `timeout`/`connectTimeout`, or the next minute is
+  skipped.
 - **Session values are text**: store `"1"`/`"0"` for flags, never a `Bool`
   (`Session.set` aborts on one since 1.3.3); `null` reads back as `null`, and an
   empty string is not a false value. See pitfalls 10.
