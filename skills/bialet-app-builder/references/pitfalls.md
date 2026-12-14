@@ -214,3 +214,27 @@ Since 1.3.3, `Http.get/post/put/...` rejects a caller header named `Host`,
 `TE`, `Trailer` or `Proxy-Connection`; the call returns `null` and sets
 `Http.error`/`Http.errorMessage`. Pass only application headers, and do not
 forward a whole request header map if it may contain those names.
+
+## 14. The parameter count must match the placeholders
+
+Since 1.4.5, a query whose argument count differs from its `?` count is an
+error instead of binding nothing. A missing argument used to leave the
+placeholder NULL (so `UPDATE t SET a = ?` with no arguments blanked the column
+on every row); an extra one was ignored. Count them, or pass a List:
+
+```wren
+var id = `INSERT INTO posts (title) VALUES (?)`.query(title)   // one `?`, one value
+var rows = `SELECT * FROM posts WHERE a = ? OR b = ?`.fetch([a, b])
+```
+
+`save()` on a class instance needs a field for **every** column, because field
+order is the only column mapping it has. Since 1.4.6 a missing field aborts
+with the counts instead of writing the values into the wrong columns.
+
+## 15. `Http` response bodies are exact
+
+Since 1.4.5 a response body is returned byte for byte: no `trim()`. An API that
+ends with a newline includes it, and a body may contain NUL bytes. `Http`
+buffers at most 32 MiB of body and 64 KiB of headers per call; a larger
+response is a transport error. The method must be an HTTP token, so never pass
+a request-supplied string as the method.

@@ -404,10 +404,21 @@ dashboard do not look alike. Then avoid the defaults a model reaches for:
   longer delays a start or restart (and a crash or a loop only stops the
   ticks). It is still one process per minute: keep a tick bounded and give every
   outbound call a small `timeout`/`connectTimeout`, or the next minute is
-  skipped.
+  skipped. A job that throws is reported and the rest of the tick still runs.
+- **Bound a handler that could run long**: `--request-timeout SECONDS` kills and
+  restarts the worker when one handler exceeds it (off by default). Use it for
+  pages that can hit an unbounded loop or a slow upstream; a report that
+  legitimately takes minutes needs a higher value.
+- **Generated assets**: `bialet dev -R 'script' -S 'output.css'` runs the build
+  once at startup and on every relevant save, without reloading the page for
+  the output file it writes.
 - **Session values are text**: store `"1"`/`"0"` for flags, never a `Bool`
   (`Session.set` aborts on one since 1.3.3); `null` reads back as `null`, and an
   empty string is not a false value. See pitfalls 10.
+- **Session ids are only adopted once issued**: a planted cookie value is
+  replaced, but call `Session.rotate()` after login anyway so an anonymous
+  cart/CSRF token is not carried into the authenticated session. `Request.post`
+  now parses form bodies for PUT/PATCH/DELETE too, so `csrfOk` works there.
 - **`Random` is not for secrets**: `Random.new()` is seeded from the OS CSPRNG
   but the generator is non-cryptographic. Use `Util.randomString` for tokens,
   OTPs, reset codes and nonces. See pitfalls 11.
