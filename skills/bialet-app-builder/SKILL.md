@@ -406,9 +406,10 @@ dashboard do not look alike. Then avoid the defaults a model reaches for:
   outbound call a small `timeout`/`connectTimeout`, or the next minute is
   skipped. A job that throws is reported and the rest of the tick still runs.
 - **Bound a handler that could run long**: `--request-timeout SECONDS` kills and
-  restarts the worker when one handler exceeds it (off by default). Use it for
-  pages that can hit an unbounded loop or a slow upstream; a report that
-  legitimately takes minutes needs a higher value.
+  restarts the worker when one handler exceeds it (off by default; POSIX only —
+  on Windows the flag warns and has no effect). Use it for pages that can hit
+  an unbounded loop or a slow upstream; a report that legitimately takes
+  minutes needs a higher value.
 - **Generated assets**: `bialet dev -R 'script' -S 'output.css'` runs the build
   once at startup and on every relevant save, without reloading the page for
   the output file it writes.
